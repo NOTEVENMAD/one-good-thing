@@ -175,6 +175,12 @@
         >
           Read &nearr;
         </a>
+        <span
+          id="no-link-note"
+          class="hidden font-mono text-[10px] uppercase tracking-[0.14em] text-muted/70"
+        >
+          No direct link
+        </span>
       </div>
     </div>
   </main>
@@ -188,13 +194,6 @@
         class="px-3 py-1.5 rounded-full border border-hairline/80 text-ink hover:border-ink/40 transition-colors"
       >
         Prev
-      </button>
-      <button
-        id="next-btn"
-        type="button"
-        class="px-3 py-1.5 rounded-full border border-hairline/80 text-ink hover:border-ink/40 transition-colors"
-      >
-        Next
       </button>
     </div>
     <div class="flex items-center gap-3">
@@ -538,6 +537,7 @@
         headline: document.getElementById('headline-display'),
         sourceLine: document.getElementById('source-line'),
         sourceLink: document.getElementById('source-link'),
+        noLinkNote: document.getElementById('no-link-note'),
         prevBtn: document.getElementById('prev-btn'),
         nextBtn: document.getElementById('next-btn'),
         syncBtn: document.getElementById('shuffle-btn'),
@@ -554,23 +554,30 @@
         els.toast.classList.add('opacity-100', 'translate-y-0');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
-          els.toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
           els.toast.classList.remove('opacity-100', 'translate-y-0');
-        }, 2200);
+          els.toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+        }, 2400);
       }
 
-      function isWithin7Days(isoDate) {
-        if (!isoDate) return true;
-        const ts = Date.parse(isoDate);
-        if (Number.isNaN(ts)) return true;
-        const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
-        return Date.now() - ts <= sevenDaysMs + 12 * 60 * 60 * 1000;
+      function isArticleUrl(url) {
+        try {
+          const parsed = new URL(String(url || '').trim());
+          if (!/^https?:$/i.test(parsed.protocol)) return false;
+          const path = parsed.pathname.replace(/\/+$/, '');
+          if (!path || path === '') return false;
+          if (/^\/(category|society|tag|tags|author|topics?)$/i.test(path)) return false;
+          return true;
+        } catch (_) {
+          return false;
+        }
       }
 
       function normalizeStory(item, fallbackSource = 'News Feed') {
         const title = String(item.title || '').trim();
         if (!title) return null;
-        const url = String(item.url || item.link || '').trim();
+        const rawUrl = String(item.url || item.link || '').trim();
+        if (!isArticleUrl(rawUrl)) return null;
+        const url = rawUrl;
         const source = String(item.source || fallbackSource).trim();
         const publishedAt = item.publishedAt || item.pubDate || new Date().toISOString();
         const id = String(item.id || `${source}::${title}`.toLowerCase());
@@ -582,6 +589,14 @@
           category: item.category || 'Good News',
           publishedAt,
         };
+      }
+
+      function isWithin7Days(isoDate) {
+        if (!isoDate) return true;
+        const ts = Date.parse(isoDate);
+        if (Number.isNaN(ts)) return true;
+        const sevenDaysMs = 1000 * 60 * 60 * 24 * 7;
+        return Date.now() - ts <= sevenDaysMs;
       }
 
       function parseRssXml(xmlText, feedUrl) {
@@ -650,9 +665,15 @@
       function getCandidatePool() {
         const customValid = (state.customItems || [])
           .map((item) => normalizeStory(item, 'Custom Feed'))
-          .filter((s) => s && isWithin7Days(s.publishedAt));
+          .filter((s) => s && isArticleUrl(s.url) && isWithin7Days(s.publishedAt));
 
-        const combined = [...state.livePool, ...customValid, ...FALLBACK_STORIES];
+        const liveValid = (state.livePool || [])
+          .map((item) => normalizeStory(item, item.source || 'News Feed'))
+          .filter((s) => s && isArticleUrl(s.url) && isWithin7Days(s.publishedAt));
+
+        const fallbackValid = FALLBACK_STORIES.filter((s) => s && isArticleUrl(s.url));
+
+        const combined = [...liveValid, ...customValid, ...fallbackValid];
         const byId = new Map();
         for (const item of combined) {
           if (item && !byId.has(item.id)) byId.set(item.id, item);
@@ -662,21 +683,60 @@
 
       function pickStoryForDate(dateKey) {
         const existing = state.assignedByDate[dateKey];
-        if (existing && existing.title && existing.url && !/\/(category|society)\/?$/i.test(existing.url)) {
+        if (existing && existing.title && isArticleUrl(existing.url)) {
           return existing;
         }
 
+        const assignedIds = new Set(
+          Object.entries(state.assignedByDate)
+            .filter(([k, v]) => k !== dateKey && v && v.id)
+            .map(([, v]) => v.id)
+        );
+        const assignedTitles = new Set(
+          Object.entries(state.assignedByDate)
+            .filter(([k, v]) => k !== dateKey && v && v.title)
+            .map(([, v]) => String(v.title).trim().toLowerCase())
+        );
         const seenIds = new Set(state.seen.map((s) => s.id));
+        const seenTitles = new Set(state.seen.map((s) => String(s.title || '').trim().toLowerCase()));
         const pool = getCandidatePool();
-        const unseen = pool.filter((item) => !seenIds.has(item.id));
-        const chosen = unseen[0] || pool[0] || FALLBACK_STORIES[0];
+
+        const isAlreadyUsed = (item) =>
+          assignedIds.has(item.id) ||
+          seenIds.has(item.id) ||
+          assignedTitles.has(String(item.title || '').trim().toLowerCase()) ||
+          seenTitles.has(String(item.title || '').trim().toLowerCase());
+
+        // Deterministic daily index so each date gets a distinct slot without repeating prior days.
+        const hash = dateKey.split('').reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0, 7);
+        const neverUsed = pool.filter((item) => !isAlreadyUsed(item));
+        const notAssignedToOtherDay = pool.filter(
+          (item) =>
+            !assignedIds.has(item.id) &&
+            !assignedTitles.has(String(item.title || '').trim().toLowerCase())
+        );
+
+        let chosen = null;
+        if (neverUsed.length) {
+          chosen = neverUsed[hash % neverUsed.length];
+        } else if (notAssignedToOtherDay.length) {
+          chosen = notAssignedToOtherDay[hash % notAssignedToOtherDay.length];
+        } else {
+          // Last-resort unique entry for this date if every pooled story has already appeared.
+          const base = pool[hash % pool.length] || FALLBACK_STORIES[0];
+          chosen = {
+            ...base,
+            url: isArticleUrl(base.url) ? base.url : FALLBACK_STORIES[0].url,
+            id: `${base.id}::${dateKey}`,
+          };
+        }
 
         state.assignedByDate[dateKey] = chosen;
         writeJson(STORAGE_KEYS.assigned, state.assignedByDate);
 
         if (!seenIds.has(chosen.id)) {
           state.seen.unshift(chosen);
-          state.seen = state.seen.slice(0, 120);
+          state.seen = state.seen.slice(0, 365);
           writeJson(STORAGE_KEYS.seen, state.seen);
         }
         return chosen;
@@ -702,13 +762,17 @@
         if (els.sourceLine) els.sourceLine.textContent = sourceText;
 
         if (els.sourceLink) {
-          const validUrl = /^https?:\/\//i.test(story.url || '') ? story.url : '';
+          const fallbackArticleUrl = (FALLBACK_STORIES.find((s) => isArticleUrl(s.url)) || {}).url || '';
+          const validUrl = isArticleUrl(story.url) ? story.url : fallbackArticleUrl;
           if (validUrl) {
+            story.url = validUrl;
             els.sourceLink.href = validUrl;
             els.sourceLink.classList.remove('hidden');
+            els.noLinkNote?.classList.add('hidden');
           } else {
             els.sourceLink.removeAttribute('href');
             els.sourceLink.classList.add('hidden');
+            els.noLinkNote?.classList.remove('hidden');
           }
         }
       }
@@ -717,14 +781,17 @@
         const feeds = state.feeds && state.feeds.length ? state.feeds : DEFAULT_FEEDS;
         const proxy = (state.proxy || '').trim();
         const results = await Promise.all(feeds.map((u) => fetchFeedWithTimeout(u, proxy)));
-        const merged = results.flat().filter(Boolean);
+        const merged = results
+          .flat()
+          .map((s) => (s ? normalizeStory(s, s.source || 'News Feed') : null))
+          .filter((s) => s && isArticleUrl(s.url));
 
         if (merged.length) {
           state.livePool = merged;
           const key = todayKey(state.dayOffset);
           const current = state.assignedByDate[key];
-          const liveStory = merged.find((s) => s.url && /^https?:\/\//i.test(s.url));
-          if (liveStory && (!current || !current.url || /\/(category|society)\/?$/i.test(current.url))) {
+          const liveStory = merged.find((s) => isArticleUrl(s.url));
+          if (liveStory && (!current || !isArticleUrl(current.url))) {
             state.assignedByDate[key] = liveStory;
             writeJson(STORAGE_KEYS.assigned, state.assignedByDate);
           }
@@ -813,8 +880,9 @@
         renderFeedDrawer();
         showToast('Defaults restored');
       });
-      els.nextBtn?.addEventListener('click', () => {
-        state.dayOffset += 1;
+
+      els.prevBtn?.addEventListener('click', () => {
+        state.dayOffset -= 1;
         renderCurrentDay();
       });
 
