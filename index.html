@@ -103,7 +103,7 @@
         class="px-3 py-1.5 rounded-full text-[11px] font-sans text-muted hover:text-ink hover:bg-ink/[0.04] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta"
         aria-label="Copy headline to clipboard"
       >
-        Copy
+        Copy Headline
       </button>
       <button
         id="feed-setup-btn"
@@ -123,6 +123,23 @@
       >
         History
       </button>
+      <div class="relative group">
+        <button
+          id="about-btn"
+          type="button"
+          class="px-3 py-1.5 rounded-full text-[11px] font-sans text-muted hover:text-ink hover:bg-ink/[0.04] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta"
+          aria-describedby="about-tooltip"
+        >
+          About
+        </button>
+        <div
+          id="about-tooltip"
+          role="tooltip"
+          class="pointer-events-none opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-200 absolute right-0 mt-2 w-64 p-3 rounded-xl border text-left text-[11px] leading-relaxed shadow-lg z-30"
+        >
+          Created by NOTEVEMAD, this page updates daily with one good news story to help improve your mood.
+        </div>
+      </div>
     </div>
   </header>
 
@@ -175,7 +192,10 @@
         Next
       </button>
     </div>
-    <div id="toast" class="opacity-0 translate-y-2 pointer-events-none px-3.5 py-1.5 rounded-full text-[11px] font-mono transition-all duration-300 border"></div>
+    <div class="flex items-center gap-3">
+      <div id="toast" class="opacity-0 translate-y-2 pointer-events-none px-3.5 py-1.5 rounded-full text-[11px] font-mono transition-all duration-300 border"></div>
+      <span id="version-label" class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">v1.0</span>
+    </div>
   </footer>
 
   <script>
@@ -287,12 +307,20 @@
           }
         });
 
+        const aboutTooltip = document.getElementById('about-tooltip');
+        if (aboutTooltip) {
+          aboutTooltip.style.backgroundColor = palette.bg;
+          aboutTooltip.style.color = tokens.ink;
+          aboutTooltip.style.borderColor = tokens.hairline;
+        }
+
         const ornament = document.querySelector('[aria-hidden="true"]');
         if (ornament) ornament.style.backgroundColor = tokens.accent;
         if (els.headline) els.headline.style.color = tokens.ink;
         if (els.sourceLine) els.sourceLine.style.color = tokens.muted;
         if (els.categoryLabel) els.categoryLabel.style.color = tokens.accent;
         if (els.dateStamp) els.dateStamp.style.color = tokens.muted;
+        if (els.versionLabel) els.versionLabel.style.color = tokens.muted;
         if (els.sourceLink) {
           els.sourceLink.style.color = tokens.accent;
           els.sourceLink.style.borderColor = tokens.hairline;
@@ -403,6 +431,7 @@
         syncBtn: document.getElementById('shuffle-btn'),
         backdrop: document.getElementById('archive-backdrop'),
         toast: document.getElementById('toast'),
+        versionLabel: document.getElementById('version-label'),
       };
 
       let toastTimer = null;
