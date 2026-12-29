@@ -88,8 +88,8 @@
   <!-- Minimal Top Bar -->
   <header class="w-full max-w-6xl mx-auto px-6 sm:px-10 pt-7 pb-4 flex items-center justify-between gap-4 border-b border-hairline/60">
     <div class="flex items-center gap-3 min-w-0">
-      <span class="font-serif italic text-lg text-ink tracking-tight">One Good Thing</span>
-      <span class="text-hairline">/</span>
+      <span id="site-title" class="font-serif italic text-lg text-ink tracking-tight">One Good Thing</span>
+      <span id="title-divider" class="text-hairline">/</span>
       <time id="date-stamp" class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted truncate"></time>
       <span id="category-label" class="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.16em] text-terracotta/80"></span>
     </div>
@@ -405,6 +405,10 @@
 
         const ornament = document.querySelector('[aria-hidden="true"]');
         if (ornament) ornament.style.backgroundColor = tokens.accent;
+        const siteTitle = document.getElementById('site-title');
+        if (siteTitle) siteTitle.style.color = tokens.ink;
+        const titleDivider = document.getElementById('title-divider');
+        if (titleDivider) titleDivider.style.color = tokens.hairline;
         if (els.headline) els.headline.style.color = tokens.ink;
         if (els.sourceLine) els.sourceLine.style.color = tokens.muted;
         if (els.categoryLabel) els.categoryLabel.style.color = tokens.accent;
