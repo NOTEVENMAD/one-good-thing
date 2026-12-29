@@ -158,14 +158,14 @@
       <h1
         id="headline-display"
         class="headline-serif font-normal text-ink text-[2.4rem] sm:text-[3.8rem] md:text-[4.85rem] lg:text-[5.5rem] max-w-[19ch] animate-headline"
-      >Communities restore coastal oyster reefs, bringing back clear water and fish habitats.</h1>
+      >What went right this week: Measles deaths at a historic low.</h1>
 
       <!-- Small-Print Source Attribution & Status -->
       <div class="mt-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs">
         <span
           id="source-line"
           class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted"
-        >Good News Network</span>
+        >Positive News</span>
         <a
           id="source-link"
           href="#"
@@ -203,6 +203,88 @@
     </div>
   </footer>
 
+  <!-- Feeds Drawer -->
+  <div
+    id="feed-drawer"
+    class="hidden fixed inset-0 z-40 flex justify-end bg-ink/30 backdrop-blur-[2px]"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="feed-drawer-title"
+  >
+    <div id="feed-drawer-panel" class="w-full max-w-md h-full p-6 sm:p-8 flex flex-col justify-between border-l shadow-2xl overflow-y-auto">
+      <div class="space-y-6">
+        <div class="flex items-center justify-between border-b pb-4" id="feed-drawer-header">
+          <div>
+            <h2 id="feed-drawer-title" class="font-serif italic text-2xl">RSS Feeds</h2>
+            <p class="font-mono text-[10px] uppercase tracking-[0.16em] opacity-70 mt-1">Manage sources &amp; proxy</p>
+          </div>
+          <button
+            id="feed-close-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-full border text-xs"
+          >
+            Close
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <label for="feed-url-input" class="block font-mono text-[10px] uppercase tracking-[0.16em] opacity-80">
+            Add RSS / Atom Feed URL
+          </label>
+          <div class="flex gap-2">
+            <input
+              id="feed-url-input"
+              type="url"
+              placeholder="https://example.com/feed/"
+              class="flex-1 px-3 py-2 rounded-lg border bg-transparent text-xs focus:outline-none"
+            />
+            <button
+              id="feed-add-btn"
+              type="button"
+              class="px-3.5 py-2 rounded-lg border text-xs font-medium"
+            >
+              Add
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="font-mono text-[10px] uppercase tracking-[0.16em] opacity-80">Active Feeds</div>
+          <ul id="feed-list" class="space-y-2 text-xs"></ul>
+        </div>
+
+        <div class="space-y-2">
+          <label for="proxy-input" class="block font-mono text-[10px] uppercase tracking-[0.16em] opacity-80">
+            CORS Proxy Prefix (optional)
+          </label>
+          <input
+            id="proxy-input"
+            type="text"
+            placeholder="https://api.allorigins.win/raw?url="
+            class="w-full px-3 py-2 rounded-lg border bg-transparent text-xs font-mono focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div class="pt-6 mt-6 border-t flex items-center justify-between gap-2" id="feed-drawer-footer">
+        <button
+          id="feed-reset-btn"
+          type="button"
+          class="px-3 py-2 rounded-full border text-xs"
+        >
+          Reset Defaults
+        </button>
+        <button
+          id="feed-sync-btn"
+          type="button"
+          class="px-4 py-2 rounded-full border text-xs font-medium"
+        >
+          Save &amp; Sync Now
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (() => {
       const STORAGE_KEYS = {
@@ -217,6 +299,9 @@
       const DEFAULT_FEEDS = [
         'https://www.goodnewsnetwork.org/feed/',
         'https://www.positive.news/feed/',
+        'https://reasonstobecheerful.world/feed/',
+        'https://www.optimistdaily.com/feed/',
+        'https://www.sunnyportal.com/feed/',
       ];
 
       // Mid-century modern background tones (including deeper architectural shades)
@@ -335,33 +420,43 @@
           els.toast.style.color = tokens.toastInk;
           els.toast.style.borderColor = tokens.toastBg;
         }
+        if (els.feedDrawerPanel) {
+          els.feedDrawerPanel.style.backgroundColor = palette.bg;
+          els.feedDrawerPanel.style.color = tokens.ink;
+          els.feedDrawerPanel.style.borderColor = tokens.hairline;
+        }
+        if (els.feedDrawerHeader) els.feedDrawerHeader.style.borderColor = tokens.hairline;
+        if (els.feedDrawerFooter) els.feedDrawerFooter.style.borderColor = tokens.hairline;
+        els.feedDrawerPanel?.querySelectorAll('input, button, li').forEach((node) => {
+          node.style.borderColor = tokens.hairline;
+        });
 
         return { index: nextIndex, palette, tokens };
       }
 
-      // Curated 7-day-eligible fallback stories so the stage is never empty if feeds are blocked by CORS/network.
+      // Curated 7-day-eligible fallback stories with verified article URLs.
       const FALLBACK_STORIES = [
         {
-          id: 'fallback-oyster-reefs',
-          title: 'Communities restore coastal oyster reefs, bringing back clear water and fish habitats.',
-          source: 'Good News Network',
-          url: 'https://www.goodnewsnetwork.org/',
-          category: 'Environment',
+          id: 'fallback-measles-low',
+          title: 'What went right this week: Measles deaths at a historic low.',
+          source: 'Positive News',
+          url: 'https://www.positive.news/environment/conservation/good-news-stories-from-week-49-of-2026/',
+          category: 'Health',
           publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
         },
         {
           id: 'fallback-solar-schools',
-          title: 'Rural district opens solar-powered libraries that stay open through winter outages.',
+          title: 'Three good things: new state-of-the-art libraries.',
           source: 'Positive News',
-          url: 'https://www.positive.news/',
+          url: 'https://www.positive.news/lifestyle/three-state-of-the-art-new-libraries/',
           category: 'Community',
           publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 4).toISOString(),
         },
         {
           id: 'fallback-wildlife-bridge',
-          title: 'New forested overpass cuts wildlife collisions by over eighty percent in its first year.',
+          title: 'California Opens World’s Largest Wildlife Crossing Over 10-Lane Highway.',
           source: 'Good News Network',
-          url: 'https://www.goodnewsnetwork.org/',
+          url: 'https://www.goodnewsnetwork.org/ca-opens-worlds-largest-wildlife-crossing-over-10-lane-highway/',
           category: 'Wildlife',
           publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
         },
@@ -428,6 +523,18 @@
         categoryLabel: document.getElementById('category-label'),
         todayBtn: document.getElementById('today-btn'),
         copyBtn: document.getElementById('copy-btn'),
+        feedSetupBtn: document.getElementById('feed-setup-btn'),
+        feedDrawer: document.getElementById('feed-drawer'),
+        feedDrawerPanel: document.getElementById('feed-drawer-panel'),
+        feedDrawerHeader: document.getElementById('feed-drawer-header'),
+        feedDrawerFooter: document.getElementById('feed-drawer-footer'),
+        feedCloseBtn: document.getElementById('feed-close-btn'),
+        feedUrlInput: document.getElementById('feed-url-input'),
+        feedAddBtn: document.getElementById('feed-add-btn'),
+        feedList: document.getElementById('feed-list'),
+        proxyInput: document.getElementById('proxy-input'),
+        feedResetBtn: document.getElementById('feed-reset-btn'),
+        feedSyncBtn: document.getElementById('feed-sync-btn'),
         headline: document.getElementById('headline-display'),
         sourceLine: document.getElementById('source-line'),
         sourceLink: document.getElementById('source-link'),
@@ -487,8 +594,16 @@
           return items
             .map((node) => {
               const title = node.querySelector('title')?.textContent || '';
+              const alternateLink = node.querySelector('link[rel="alternate"]')?.getAttribute('href');
               const linkEl = node.querySelector('link');
-              const url = linkEl?.getAttribute('href') || linkEl?.textContent || '';
+              const rawUrl = (
+                alternateLink ||
+                linkEl?.getAttribute('href') ||
+                linkEl?.textContent ||
+                node.querySelector('guid')?.textContent ||
+                ''
+              ).trim();
+              const url = /^https?:\/\//i.test(rawUrl) ? rawUrl : '';
               const pubDate =
                 node.querySelector('pubDate, published, updated')?.textContent ||
                 new Date().toISOString();
@@ -504,7 +619,16 @@
       async function fetchFeedWithTimeout(url, proxy, timeoutMs = 4500) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
-        const candidates = proxy ? [`${proxy}${encodeURIComponent(url)}`, url] : [url];
+        const proxies = [
+          (proxy || '').trim(),
+          'https://corsproxy.io/?',
+          'https://api.allorigins.win/raw?url=',
+        ].filter(Boolean);
+        const uniqueProxies = Array.from(new Set(proxies));
+        const candidates = [
+          ...uniqueProxies.map((p) => `${p}${encodeURIComponent(url)}`),
+          url,
+        ];
         try {
           for (const target of candidates) {
             try {
@@ -538,7 +662,7 @@
 
       function pickStoryForDate(dateKey) {
         const existing = state.assignedByDate[dateKey];
-        if (existing && existing.title) {
+        if (existing && existing.title && existing.url && !/\/(category|society)\/?$/i.test(existing.url)) {
           return existing;
         }
 
@@ -551,21 +675,14 @@
         writeJson(STORAGE_KEYS.assigned, state.assignedByDate);
 
         if (!seenIds.has(chosen.id)) {
-          state.seen.unshift({
-            id: chosen.id,
-            title: chosen.title,
-            source: chosen.source,
-            url: chosen.url,
-            dateKey,
-            seenAt: new Date().toISOString(),
-          });
+          state.seen.unshift(chosen);
+          state.seen = state.seen.slice(0, 120);
           writeJson(STORAGE_KEYS.seen, state.seen);
         }
         return chosen;
       }
 
-      function renderCurrentDay(options = {}) {
-        const { animate = true } = options;
+      function renderCurrentDay() {
         const key = todayKey(state.dayOffset);
         const story = pickStoryForDate(key);
 
@@ -573,61 +690,129 @@
         if (els.categoryLabel) els.categoryLabel.textContent = story.category || '';
         if (els.todayBtn) els.todayBtn.classList.toggle('hidden', state.dayOffset === 0);
 
-        if (els.headline) {
-          const headlineChanged = els.headline.textContent !== story.title;
+        if (els.headline && els.headline.textContent !== story.title) {
           els.headline.textContent = story.title;
-          if (animate && headlineChanged) {
-            els.headline.classList.remove('animate-headline');
-            void els.headline.offsetWidth;
-            els.headline.classList.add('animate-headline');
-          }
+          els.headline.classList.remove('animate-headline');
+          void els.headline.offsetWidth;
+          els.headline.classList.add('animate-headline');
         }
 
-        if (els.sourceLine) {
-          const published = formatPublishedDate(story.publishedAt);
-          els.sourceLine.textContent = published
-            ? `${story.source} · ${published}`
-            : story.source;
-        }
+        const pubLabel = formatPublishedDate(story.publishedAt);
+        const sourceText = pubLabel ? `${story.source} · ${pubLabel}` : story.source;
+        if (els.sourceLine) els.sourceLine.textContent = sourceText;
 
         if (els.sourceLink) {
-          if (story.url) {
-            els.sourceLink.href = story.url;
+          const validUrl = /^https?:\/\//i.test(story.url || '') ? story.url : '';
+          if (validUrl) {
+            els.sourceLink.href = validUrl;
             els.sourceLink.classList.remove('hidden');
           } else {
+            els.sourceLink.removeAttribute('href');
             els.sourceLink.classList.add('hidden');
           }
         }
       }
 
-      async function syncFeeds(notify = false) {
-        const results = await Promise.all(
-          (state.feeds || []).map((url) => fetchFeedWithTimeout(url, state.proxy))
-        );
-        const flat = results.flat();
-        if (flat.length > 0) {
-          const previousStoryId = state.assignedByDate[todayKey(state.dayOffset)]?.id;
-          state.livePool = flat;
-          // Allow today's slot to refresh if it previously used a fallback story.
-          const today = todayKey(0);
-          if (state.assignedByDate[today]?.id?.startsWith('fallback-')) {
-            delete state.assignedByDate[today];
+      async function syncFeeds(showFeedback = false) {
+        const feeds = state.feeds && state.feeds.length ? state.feeds : DEFAULT_FEEDS;
+        const proxy = (state.proxy || '').trim();
+        const results = await Promise.all(feeds.map((u) => fetchFeedWithTimeout(u, proxy)));
+        const merged = results.flat().filter(Boolean);
+
+        if (merged.length) {
+          state.livePool = merged;
+          const key = todayKey(state.dayOffset);
+          const current = state.assignedByDate[key];
+          const liveStory = merged.find((s) => s.url && /^https?:\/\//i.test(s.url));
+          if (liveStory && (!current || !current.url || /\/(category|society)\/?$/i.test(current.url))) {
+            state.assignedByDate[key] = liveStory;
+            writeJson(STORAGE_KEYS.assigned, state.assignedByDate);
           }
-          const nextStory = pickStoryForDate(todayKey(state.dayOffset));
-          if (nextStory?.id !== previousStoryId) {
-            renderCurrentDay({ animate: false });
-          }
-          if (notify) showToast('Synced 7-day feeds');
-        } else {
-          if (notify) showToast('Feeds unavailable');
+          renderCurrentDay();
+          if (showFeedback) showToast(`Synced ${merged.length} stories`);
+        } else if (showFeedback) {
+          showToast('Using cached/fallback stories');
         }
       }
 
-      els.prevBtn?.addEventListener('click', () => {
-        state.dayOffset -= 1;
-        renderCurrentDay();
+      function renderFeedDrawer() {
+        if (els.proxyInput) els.proxyInput.value = state.proxy || '';
+        if (!els.feedList) return;
+        els.feedList.innerHTML = '';
+
+        (state.feeds || []).forEach((url, idx) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-lg border';
+
+          const span = document.createElement('span');
+          span.className = 'truncate font-mono text-[11px]';
+          span.textContent = url;
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'text-[10px] font-mono uppercase tracking-wider opacity-75 hover:opacity-100 shrink-0';
+          removeBtn.textContent = 'Remove';
+          removeBtn.addEventListener('click', () => {
+            state.feeds.splice(idx, 1);
+            writeJson(STORAGE_KEYS.feeds, state.feeds);
+            renderFeedDrawer();
+          });
+
+          li.appendChild(span);
+          li.appendChild(removeBtn);
+          els.feedList.appendChild(li);
+        });
+      }
+
+      function setFeedDrawerOpen(open) {
+        if (!els.feedDrawer || !els.feedSetupBtn) return;
+        els.feedDrawer.classList.toggle('hidden', !open);
+        els.feedSetupBtn.setAttribute('aria-expanded', String(open));
+        if (open) {
+          renderFeedDrawer();
+          els.feedUrlInput?.focus();
+        }
+      }
+
+      els.feedSetupBtn?.addEventListener('click', () => {
+        const isOpen = !els.feedDrawer?.classList.contains('hidden');
+        setFeedDrawerOpen(!isOpen);
       });
 
+      els.feedCloseBtn?.addEventListener('click', () => setFeedDrawerOpen(false));
+
+      els.feedDrawer?.addEventListener('click', (e) => {
+        if (e.target === els.feedDrawer) setFeedDrawerOpen(false);
+      });
+
+      els.feedAddBtn?.addEventListener('click', () => {
+        const url = (els.feedUrlInput?.value || '').trim();
+        if (!url) return;
+        try {
+          new URL(url);
+        } catch (_) {
+          showToast('Enter a valid URL');
+          return;
+        }
+        if (!state.feeds.includes(url)) {
+          state.feeds.push(url);
+          writeJson(STORAGE_KEYS.feeds, state.feeds);
+        }
+        if (els.feedUrlInput) els.feedUrlInput.value = '';
+        renderFeedDrawer();
+        showToast('Feed added');
+      });
+
+      els.feedResetBtn?.addEventListener('click', () => {
+        state.feeds = [...DEFAULT_FEEDS];
+        state.proxy = 'https://api.allorigins.win/raw?url=';
+        writeJson(STORAGE_KEYS.feeds, state.feeds);
+        try {
+          localStorage.setItem(STORAGE_KEYS.proxy, state.proxy);
+        } catch (_) {}
+        renderFeedDrawer();
+        showToast('Defaults restored');
+      });
       els.nextBtn?.addEventListener('click', () => {
         state.dayOffset += 1;
         renderCurrentDay();
