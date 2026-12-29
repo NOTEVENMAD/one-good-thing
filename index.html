@@ -1,0 +1,626 @@
+<!-- ... existing code ... -->
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One Good Thing</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#FAF8F5',
+            ink: '#171614',
+            muted: '#7A766F',
+            hairline: '#E6E1D8',
+            terracotta: '#9E472A',
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+
+    body {
+      background-color: var(--mcm-bg, #FAF8F5);
+      color: var(--mcm-ink, #171614);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+      transition: background-color 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .headline-serif {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      line-height: 1.03;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+    }
+
+    @keyframes headlineReveal {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-headline {
+      animation: headlineReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .archive-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .archive-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .archive-scroll::-webkit-scrollbar-thumb {
+      background: rgba(23, 22, 20, 0.14);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col text-ink selection:bg-terracotta/15 selection:text-ink">
+  <!-- Minimal Top Bar -->
+  <header class="w-full max-w-6xl mx-auto px-6 sm:px-10 pt-7 pb-4 flex items-center justify-between gap-4 border-b border-hairline/60">
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="font-serif italic text-lg text-ink tracking-tight">One Good Thing</span>
+      <span class="text-hairline">/</span>
+      <time id="date-stamp" class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted truncate"></time>
+      <span id="category-label" class="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.16em] text-terracotta/80"></span>
+    </div>
+
+    <div class="flex items-center gap-1 sm:gap-1.5">
+      <button
+        id="today-btn"
+        type="button"
+        class="hidden px-2.5 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.14em] text-terracotta hover:bg-terracotta/10 transition-colors"
+      >
+        Today
+      </button>
+      <button
+        id="copy-btn"
+        type="button"
+        class="px-3 py-1.5 rounded-full text-[11px] font-sans text-muted hover:text-ink hover:bg-ink/[0.04] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta"
+        aria-label="Copy headline to clipboard"
+      >
+        Copy
+      </button>
+      <button
+        id="feed-setup-btn"
+        type="button"
+        class="px-3 py-1.5 rounded-full text-[11px] font-sans text-muted hover:text-ink hover:bg-ink/[0.04] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta"
+        aria-expanded="false"
+        aria-controls="feed-drawer"
+      >
+        Feeds
+      </button>
+      <button
+        id="archive-toggle-btn"
+        type="button"
+        class="px-3 py-1.5 rounded-full text-[11px] font-sans text-ink border border-hairline/90 hover:border-ink/40 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta"
+        aria-expanded="false"
+        aria-controls="archive-panel"
+      >
+        History
+      </button>
+    </div>
+  </header>
+
+  <!-- Centered Editorial Stage -->
+  <main class="flex-1 flex flex-col items-center justify-center px-6 sm:px-12 py-14 sm:py-20">
+    <div class="w-full max-w-4xl flex flex-col items-center text-center">
+      <!-- Hairline Ornament -->
+      <div class="w-10 h-px bg-terracotta/50 mb-8" aria-hidden="true"></div>
+
+      <!-- Single Bold Headline -->
+      <h1
+        id="headline-display"
+        class="headline-serif font-normal text-ink text-[2.4rem] sm:text-[3.8rem] md:text-[4.85rem] lg:text-[5.5rem] max-w-[19ch] animate-headline"
+      >Communities restore coastal oyster reefs, bringing back clear water and fish habitats.</h1>
+
+      <!-- Small-Print Source Attribution & Status -->
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs">
+        <span
+          id="source-line"
+          class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted"
+        >Good News Network</span>
+        <a
+          id="source-link"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hidden font-mono text-[10px] uppercase tracking-[0.16em] text-terracotta border-b border-terracotta/30 pb-0.5 hover:border-terracotta transition-colors"
+        >
+          Read &nearr;
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <!-- Minimal Bottom Navigation -->
+  <footer class="w-full max-w-6xl mx-auto px-6 sm:px-10 pb-7 pt-4 border-t border-hairline/50 flex items-center justify-between text-xs text-muted">
+    <div class="flex items-center gap-2">
+      <button
+        id="prev-btn"
+        type="button"
+        class="px-3 py-1.5 rounded-full border border-hairline/80 text-ink hover:border-ink/40 transition-colors"
+      >
+        Prev
+      </button>
+      <button
+        id="next-btn"
+        type="button"
+        class="px-3 py-1.5 rounded-full border border-hairline/80 text-ink hover:border-ink/40 transition-colors"
+      >
+        Next
+      </button>
+    </div>
+    <div id="toast" class="opacity-0 translate-y-2 pointer-events-none px-3.5 py-1.5 rounded-full text-[11px] font-mono transition-all duration-300 border"></div>
+  </footer>
+
+  <script>
+    (() => {
+      const STORAGE_KEYS = {
+        seen: 'ogt_seen_stories_v1',
+        assigned: 'ogt_assigned_by_date_v1',
+        feeds: 'ogt_feeds_v1',
+        proxy: 'ogt_cors_proxy_v1',
+        customItems: 'ogt_custom_items_v1',
+        paletteIndex: 'ogt_mcm_palette_idx_v1',
+      };
+
+      const DEFAULT_FEEDS = [
+        'https://www.goodnewsnetwork.org/feed/',
+        'https://www.positive.news/feed/',
+      ];
+
+      // Mid-century modern background tones (including deeper architectural shades)
+      // with curated accent hints; ink & secondary tokens are computed dynamically.
+      const MCM_PALETTES = [
+        { bg: '#EFE7D6', accent: '#B8502C' }, // Warm travertine & burnt sienna
+        { bg: '#23332C', accent: '#D8A25E' }, // Deep forest enamel & brass
+        { bg: '#E3E8DC', accent: '#3F5E4D' }, // Avocado/sage plaster
+        { bg: '#2C2420', accent: '#E08A5A' }, // Espresso walnut & terracotta
+        { bg: '#F2E4CE', accent: '#C46A2B' }, // Sunlit mustard cream
+        { bg: '#1E2D36', accent: '#8CC0C8' }, // Atomic slate petrol
+        { bg: '#DCE5E6', accent: '#2E5A66' }, // Atomic teal mist
+        { bg: '#4A251D', accent: '#F2C9A0' }, // Oxblood lacquer & cream
+        { bg: '#EEDAD1', accent: '#9E472A' }, // Terracotta blush
+        { bg: '#E7E2D8', accent: '#5C4B3B' }, // Teak & chalk
+      ];
+
+      function hexToRgb(hex) {
+        const clean = String(hex || '').replace('#', '').trim();
+        if (clean.length !== 6) return { r: 250, g: 248, b: 245 };
+        return {
+          r: Number.parseInt(clean.slice(0, 2), 16),
+          g: Number.parseInt(clean.slice(2, 4), 16),
+          b: Number.parseInt(clean.slice(4, 6), 16),
+        };
+      }
+
+      function relativeLuminance({ r, g, b }) {
+        const toLinear = (v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+      }
+
+      function computeContrastTokens(bgHex, accentHex) {
+        const isDark = relativeLuminance(hexToRgb(bgHex)) < 0.34;
+        return {
+          isDark,
+          ink: isDark ? '#F5EFE4' : '#171614',
+          muted: isDark ? 'rgba(245, 239, 228, 0.68)' : 'rgba(23, 22, 20, 0.64)',
+          hairline: isDark ? 'rgba(245, 239, 228, 0.18)' : 'rgba(23, 22, 20, 0.14)',
+          accent: isDark ? '#E4A878' : accentHex || '#9E472A',
+          toastBg: isDark ? '#F5EFE4' : '#171614',
+          toastInk: isDark ? '#1A1917' : '#FAF8F5',
+        };
+      }
+
+      function applyMidCenturyPalette() {
+        let prevIndex = -1;
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.paletteIndex);
+          if (saved !== null) prevIndex = Number.parseInt(saved, 10);
+        } catch (_) {}
+
+        if (!Number.isFinite(prevIndex)) {
+          const winFallback = Number.parseInt(window.__mcmPaletteIdx, 10);
+          prevIndex = Number.isFinite(winFallback) ? winFallback : -1;
+        }
+
+        const nextIndex = (prevIndex + 1) % MCM_PALETTES.length;
+        window.__mcmPaletteIdx = nextIndex;
+        const palette = MCM_PALETTES[nextIndex];
+        const tokens = computeContrastTokens(palette.bg, palette.accent);
+
+        try {
+          localStorage.setItem(STORAGE_KEYS.paletteIndex, String(nextIndex));
+        } catch (_) {}
+
+        const rootStyle = document.documentElement.style;
+        rootStyle.setProperty('--mcm-bg', palette.bg);
+        rootStyle.setProperty('--mcm-accent', tokens.accent);
+        rootStyle.setProperty('--mcm-ink', tokens.ink);
+        rootStyle.setProperty('--mcm-muted', tokens.muted);
+        rootStyle.setProperty('--mcm-hairline', tokens.hairline);
+
+        document.documentElement.style.colorScheme = tokens.isDark ? 'dark' : 'light';
+        document.body.style.setProperty('background-color', palette.bg, 'important');
+        document.body.style.setProperty('color', tokens.ink, 'important');
+
+        // Apply adaptive contrast across editorial elements and borders.
+        document.querySelectorAll('header, footer').forEach((el) => {
+          el.style.borderColor = tokens.hairline;
+        });
+        document.querySelectorAll('button').forEach((btn) => {
+          if (btn.id === 'today-btn') {
+            btn.style.color = tokens.accent;
+          } else if (btn.id === 'archive-toggle-btn' || btn.id === 'prev-btn' || btn.id === 'next-btn') {
+            btn.style.color = tokens.ink;
+            btn.style.borderColor = tokens.hairline;
+          } else {
+            btn.style.color = tokens.muted;
+          }
+        });
+
+        const ornament = document.querySelector('[aria-hidden="true"]');
+        if (ornament) ornament.style.backgroundColor = tokens.accent;
+        if (els.headline) els.headline.style.color = tokens.ink;
+        if (els.sourceLine) els.sourceLine.style.color = tokens.muted;
+        if (els.categoryLabel) els.categoryLabel.style.color = tokens.accent;
+        if (els.dateStamp) els.dateStamp.style.color = tokens.muted;
+        if (els.sourceLink) {
+          els.sourceLink.style.color = tokens.accent;
+          els.sourceLink.style.borderColor = tokens.hairline;
+        }
+        if (els.toast) {
+          els.toast.style.backgroundColor = tokens.toastBg;
+          els.toast.style.color = tokens.toastInk;
+          els.toast.style.borderColor = tokens.toastBg;
+        }
+
+        return { index: nextIndex, palette, tokens };
+      }
+
+      // Curated 7-day-eligible fallback stories so the stage is never empty if feeds are blocked by CORS/network.
+      const FALLBACK_STORIES = [
+        {
+          id: 'fallback-oyster-reefs',
+          title: 'Communities restore coastal oyster reefs, bringing back clear water and fish habitats.',
+          source: 'Good News Network',
+          url: 'https://www.goodnewsnetwork.org/',
+          category: 'Environment',
+          publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
+        },
+        {
+          id: 'fallback-solar-schools',
+          title: 'Rural district opens solar-powered libraries that stay open through winter outages.',
+          source: 'Positive News',
+          url: 'https://www.positive.news/',
+          category: 'Community',
+          publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 4).toISOString(),
+        },
+        {
+          id: 'fallback-wildlife-bridge',
+          title: 'New forested overpass cuts wildlife collisions by over eighty percent in its first year.',
+          source: 'Good News Network',
+          url: 'https://www.goodnewsnetwork.org/',
+          category: 'Wildlife',
+          publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
+        },
+      ];
+
+      function todayKey(offsetDays = 0) {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function formatDisplayDate(dateKey) {
+        const [y, m, d] = dateKey.split('-').map(Number);
+        const dt = new Date(y, (m || 1) - 1, d || 1);
+        return dt.toLocaleDateString(undefined, {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
+      }
+
+      function formatPublishedDate(isoDate) {
+        if (!isoDate) return '';
+        const ts = Date.parse(isoDate);
+        if (Number.isNaN(ts)) return '';
+        return new Date(ts).toLocaleDateString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
+      }
+
+      function readJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function writeJson(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (_) {}
+      }
+
+      const state = {
+        dayOffset: 0,
+        seen: readJson(STORAGE_KEYS.seen, []),
+        assignedByDate: readJson(STORAGE_KEYS.assigned, {}),
+        feeds: readJson(STORAGE_KEYS.feeds, DEFAULT_FEEDS),
+        proxy: localStorage.getItem(STORAGE_KEYS.proxy) || 'https://api.allorigins.win/raw?url=',
+        customItems: readJson(STORAGE_KEYS.customItems, []),
+        livePool: [],
+      };
+
+      const els = {
+        dateStamp: document.getElementById('date-stamp'),
+        categoryLabel: document.getElementById('category-label'),
+        todayBtn: document.getElementById('today-btn'),
+        copyBtn: document.getElementById('copy-btn'),
+        headline: document.getElementById('headline-display'),
+        sourceLine: document.getElementById('source-line'),
+        sourceLink: document.getElementById('source-link'),
+        prevBtn: document.getElementById('prev-btn'),
+        nextBtn: document.getElementById('next-btn'),
+        syncBtn: document.getElementById('shuffle-btn'),
+        backdrop: document.getElementById('archive-backdrop'),
+        toast: document.getElementById('toast'),
+      };
+
+      let toastTimer = null;
+      function showToast(message) {
+        if (!els.toast) return;
+        els.toast.textContent = message;
+        els.toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2200);
+      }
+
+      function isWithin7Days(isoDate) {
+        if (!isoDate) return true;
+        const ts = Date.parse(isoDate);
+        if (Number.isNaN(ts)) return true;
+        const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+        return Date.now() - ts <= sevenDaysMs + 12 * 60 * 60 * 1000;
+      }
+
+      function normalizeStory(item, fallbackSource = 'News Feed') {
+        const title = String(item.title || '').trim();
+        if (!title) return null;
+        const url = String(item.url || item.link || '').trim();
+        const source = String(item.source || fallbackSource).trim();
+        const publishedAt = item.publishedAt || item.pubDate || new Date().toISOString();
+        const id = String(item.id || `${source}::${title}`.toLowerCase());
+        return {
+          id,
+          title,
+          source,
+          url,
+          category: item.category || 'Good News',
+          publishedAt,
+        };
+      }
+
+      function parseRssXml(xmlText, feedUrl) {
+        try {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(xmlText, 'application/xml');
+          if (doc.querySelector('parsererror')) return [];
+          const host = new URL(feedUrl).hostname.replace(/^www\./, '');
+          const items = Array.from(doc.querySelectorAll('item, entry'));
+          return items
+            .map((node) => {
+              const title = node.querySelector('title')?.textContent || '';
+              const linkEl = node.querySelector('link');
+              const url = linkEl?.getAttribute('href') || linkEl?.textContent || '';
+              const pubDate =
+                node.querySelector('pubDate, published, updated')?.textContent ||
+                new Date().toISOString();
+              const category = node.querySelector('category')?.textContent || 'Good News';
+              return normalizeStory({ title, url, source: host, publishedAt: pubDate, category }, host);
+            })
+            .filter((s) => s && isWithin7Days(s.publishedAt));
+        } catch (_) {
+          return [];
+        }
+      }
+
+      async function fetchFeedWithTimeout(url, proxy, timeoutMs = 4500) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        const candidates = proxy ? [`${proxy}${encodeURIComponent(url)}`, url] : [url];
+        try {
+          for (const target of candidates) {
+            try {
+              const res = await fetch(target, { signal: controller.signal });
+              if (!res.ok) continue;
+              const text = await res.text();
+              const parsed = parseRssXml(text, url);
+              if (parsed.length) return parsed;
+            } catch (_) {
+              // Try next candidate
+            }
+          }
+          return [];
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function getCandidatePool() {
+        const customValid = (state.customItems || [])
+          .map((item) => normalizeStory(item, 'Custom Feed'))
+          .filter((s) => s && isWithin7Days(s.publishedAt));
+
+        const combined = [...state.livePool, ...customValid, ...FALLBACK_STORIES];
+        const byId = new Map();
+        for (const item of combined) {
+          if (item && !byId.has(item.id)) byId.set(item.id, item);
+        }
+        return Array.from(byId.values());
+      }
+
+      function pickStoryForDate(dateKey) {
+        const existing = state.assignedByDate[dateKey];
+        if (existing && existing.title) {
+          return existing;
+        }
+
+        const seenIds = new Set(state.seen.map((s) => s.id));
+        const pool = getCandidatePool();
+        const unseen = pool.filter((item) => !seenIds.has(item.id));
+        const chosen = unseen[0] || pool[0] || FALLBACK_STORIES[0];
+
+        state.assignedByDate[dateKey] = chosen;
+        writeJson(STORAGE_KEYS.assigned, state.assignedByDate);
+
+        if (!seenIds.has(chosen.id)) {
+          state.seen.unshift({
+            id: chosen.id,
+            title: chosen.title,
+            source: chosen.source,
+            url: chosen.url,
+            dateKey,
+            seenAt: new Date().toISOString(),
+          });
+          writeJson(STORAGE_KEYS.seen, state.seen);
+        }
+        return chosen;
+      }
+
+      function renderCurrentDay(options = {}) {
+        const { animate = true } = options;
+        const key = todayKey(state.dayOffset);
+        const story = pickStoryForDate(key);
+
+        if (els.dateStamp) els.dateStamp.textContent = formatDisplayDate(key);
+        if (els.categoryLabel) els.categoryLabel.textContent = story.category || '';
+        if (els.todayBtn) els.todayBtn.classList.toggle('hidden', state.dayOffset === 0);
+
+        if (els.headline) {
+          const headlineChanged = els.headline.textContent !== story.title;
+          els.headline.textContent = story.title;
+          if (animate && headlineChanged) {
+            els.headline.classList.remove('animate-headline');
+            void els.headline.offsetWidth;
+            els.headline.classList.add('animate-headline');
+          }
+        }
+
+        if (els.sourceLine) {
+          const published = formatPublishedDate(story.publishedAt);
+          els.sourceLine.textContent = published
+            ? `${story.source} · ${published}`
+            : story.source;
+        }
+
+        if (els.sourceLink) {
+          if (story.url) {
+            els.sourceLink.href = story.url;
+            els.sourceLink.classList.remove('hidden');
+          } else {
+            els.sourceLink.classList.add('hidden');
+          }
+        }
+      }
+
+      async function syncFeeds(notify = false) {
+        const results = await Promise.all(
+          (state.feeds || []).map((url) => fetchFeedWithTimeout(url, state.proxy))
+        );
+        const flat = results.flat();
+        if (flat.length > 0) {
+          const previousStoryId = state.assignedByDate[todayKey(state.dayOffset)]?.id;
+          state.livePool = flat;
+          // Allow today's slot to refresh if it previously used a fallback story.
+          const today = todayKey(0);
+          if (state.assignedByDate[today]?.id?.startsWith('fallback-')) {
+            delete state.assignedByDate[today];
+          }
+          const nextStory = pickStoryForDate(todayKey(state.dayOffset));
+          if (nextStory?.id !== previousStoryId) {
+            renderCurrentDay({ animate: false });
+          }
+          if (notify) showToast('Synced 7-day feeds');
+        } else {
+          if (notify) showToast('Feeds unavailable');
+        }
+      }
+
+      els.prevBtn?.addEventListener('click', () => {
+        state.dayOffset -= 1;
+        renderCurrentDay();
+      });
+
+      els.nextBtn?.addEventListener('click', () => {
+        state.dayOffset += 1;
+        renderCurrentDay();
+      });
+
+      els.todayBtn?.addEventListener('click', () => {
+        state.dayOffset = 0;
+        renderCurrentDay();
+      });
+
+      els.copyBtn?.addEventListener('click', () => {
+        const key = todayKey(state.dayOffset);
+        const story = pickStoryForDate(key);
+        const text = `${story.title} — ${story.source}`;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(() => {});
+          }
+        } catch (_) {}
+        showToast('Copied headline');
+      });
+
+      // Immediate render on load, followed by non-blocking 7-day feed sync.
+      applyMidCenturyPalette();
+      renderCurrentDay();
+      syncFeeds(false);
+    })();
+  </script>
+</body>
+</html>
