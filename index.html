@@ -291,6 +291,32 @@
     </div>
   </div>
 
+  <!-- History Drawer -->
+  <div
+    id="archive-panel"
+    class="hidden fixed inset-0 z-40 flex justify-end bg-ink/30 backdrop-blur-[2px]"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="archive-panel-title"
+  >
+    <div id="archive-drawer-surface" class="w-full max-w-md h-full p-6 sm:p-8 flex flex-col border-l shadow-2xl">
+      <div id="archive-drawer-header" class="flex items-center justify-between border-b pb-4">
+        <div>
+          <h2 id="archive-panel-title" class="font-serif italic text-2xl">History</h2>
+          <p class="font-mono text-[10px] uppercase tracking-[0.16em] opacity-70 mt-1">Previous headlines</p>
+        </div>
+        <button
+          id="archive-close-btn"
+          type="button"
+          class="px-3 py-1.5 rounded-full border text-xs"
+        >
+          Close
+        </button>
+      </div>
+      <ul id="archive-list" class="archive-scroll flex-1 overflow-y-auto mt-4 space-y-2.5 pr-1 text-xs"></ul>
+    </div>
+  </div>
+
   <script>
     (() => {
       const STORAGE_KEYS = {
@@ -301,6 +327,9 @@
         customItems: 'ogt_custom_items_v1',
         paletteIndex: 'ogt_mcm_palette_idx_v1',
       };
+
+      // Site launch date: yesterday (entries before this date are pruned from History).
+      const LAUNCH_DATE_KEY = '2026-12-29';
 
       const DEFAULT_FEEDS = [
         'https://www.goodnewsnetwork.org/feed/',
@@ -440,6 +469,15 @@
         els.feedDrawerPanel?.querySelectorAll('input, button, li').forEach((node) => {
           node.style.borderColor = tokens.hairline;
         });
+        if (els.archiveDrawerSurface) {
+          els.archiveDrawerSurface.style.backgroundColor = palette.bg;
+          els.archiveDrawerSurface.style.color = tokens.ink;
+          els.archiveDrawerSurface.style.borderColor = tokens.hairline;
+        }
+        if (els.archiveDrawerHeader) els.archiveDrawerHeader.style.borderColor = tokens.hairline;
+        els.archiveDrawerSurface?.querySelectorAll('button, li').forEach((node) => {
+          node.style.borderColor = tokens.hairline;
+        });
 
         return { index: nextIndex, palette, tokens };
       }
@@ -545,6 +583,12 @@
         proxyInput: document.getElementById('proxy-input'),
         feedResetBtn: document.getElementById('feed-reset-btn'),
         feedSyncBtn: document.getElementById('feed-sync-btn'),
+        archiveToggleBtn: document.getElementById('archive-toggle-btn'),
+        archivePanel: document.getElementById('archive-panel'),
+        archiveDrawerSurface: document.getElementById('archive-drawer-surface'),
+        archiveDrawerHeader: document.getElementById('archive-drawer-header'),
+        archiveCloseBtn: document.getElementById('archive-close-btn'),
+        archiveList: document.getElementById('archive-list'),
         headline: document.getElementById('headline-display'),
         sourceLine: document.getElementById('source-line'),
         sourceLink: document.getElementById('source-link'),
@@ -769,48 +813,35 @@
           els.headline.classList.add('animate-headline');
         }
 
-        const pubLabel = formatPublishedDate(story.publishedAt);
-        const sourceText = pubLabel ? `${story.source} · ${pubLabel}` : story.source;
-        if (els.sourceLine) els.sourceLine.textContent = sourceText;
+        if (els.sourceLine) {
+          const pub = formatPublishedDate(story.publishedAt);
+          els.sourceLine.textContent = pub ? `${story.source} · ${pub}` : story.source;
+        }
 
-        if (els.sourceLink) {
-          const fallbackArticleUrl = (FALLBACK_STORIES.find((s) => isArticleUrl(s.url)) || {}).url || '';
-          const validUrl = isArticleUrl(story.url) ? story.url : fallbackArticleUrl;
-          if (validUrl) {
-            story.url = validUrl;
-            els.sourceLink.href = validUrl;
+        if (isArticleUrl(story.url)) {
+          if (els.sourceLink) {
+            els.sourceLink.href = story.url;
             els.sourceLink.classList.remove('hidden');
-            els.noLinkNote?.classList.add('hidden');
-          } else {
-            els.sourceLink.removeAttribute('href');
-            els.sourceLink.classList.add('hidden');
-            els.noLinkNote?.classList.remove('hidden');
           }
+          if (els.noLinkNote) els.noLinkNote.classList.add('hidden');
+        } else {
+          if (els.sourceLink) els.sourceLink.classList.add('hidden');
+          if (els.noLinkNote) els.noLinkNote.classList.remove('hidden');
         }
       }
 
-      async function syncFeeds(showFeedback = false) {
-        const feeds = state.feeds && state.feeds.length ? state.feeds : DEFAULT_FEEDS;
-        const proxy = (state.proxy || '').trim();
-        const results = await Promise.all(feeds.map((u) => fetchFeedWithTimeout(u, proxy)));
-        const merged = results
-          .flat()
-          .map((s) => (s ? normalizeStory(s, s.source || 'News Feed') : null))
-          .filter((s) => s && isArticleUrl(s.url));
-
-        if (merged.length) {
-          state.livePool = merged;
-          const key = todayKey(state.dayOffset);
-          const current = state.assignedByDate[key];
-          const liveStory = merged.find((s) => isArticleUrl(s.url));
-          if (liveStory && (!current || !isArticleUrl(current.url))) {
-            state.assignedByDate[key] = liveStory;
-            writeJson(STORAGE_KEYS.assigned, state.assignedByDate);
-          }
+      async function syncFeeds(showFeedback = true) {
+        if (!state.feeds.length) return;
+        const results = await Promise.all(
+          state.feeds.map((url) => fetchFeedWithTimeout(url, state.proxy))
+        );
+        const flat = results.flat().filter((s) => s && isArticleUrl(s.url) && isWithin7Days(s.publishedAt));
+        if (flat.length) {
+          state.livePool = flat;
           renderCurrentDay();
-          if (showFeedback) showToast(`Synced ${merged.length} stories`);
+          if (showFeedback) showToast(`Synced ${flat.length} stories`);
         } else if (showFeedback) {
-          showToast('Using cached/fallback stories');
+          showToast('No new stories found');
         }
       }
 
@@ -819,7 +850,7 @@
         if (!els.feedList) return;
         els.feedList.innerHTML = '';
 
-        (state.feeds || []).forEach((url, idx) => {
+        state.feeds.forEach((url, idx) => {
           const li = document.createElement('li');
           li.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-lg border';
 
@@ -829,7 +860,7 @@
 
           const removeBtn = document.createElement('button');
           removeBtn.type = 'button';
-          removeBtn.className = 'text-[10px] font-mono uppercase tracking-wider opacity-75 hover:opacity-100 shrink-0';
+          removeBtn.className = 'px-2 py-0.5 rounded border text-[10px] font-mono shrink-0';
           removeBtn.textContent = 'Remove';
           removeBtn.addEventListener('click', () => {
             state.feeds.splice(idx, 1);
@@ -841,6 +872,170 @@
           li.appendChild(removeBtn);
           els.feedList.appendChild(li);
         });
+      }
+
+      function renderArchiveDrawer() {
+        if (!els.archiveList) return;
+        els.archiveList.innerHTML = '';
+
+        const today = todayKey(0);
+        const [ty, tm, td] = today.split('-').map(Number);
+        const todayMs = new Date(ty, (tm || 1) - 1, td || 1).getTime();
+        const currentMonthKey = `${ty}-${String(tm).padStart(2, '0')}`;
+
+        // Delete any stored entries older than yesterday's launch date.
+        let pruned = false;
+        Object.keys(state.assignedByDate || {}).forEach((dk) => {
+          if (dk < LAUNCH_DATE_KEY) {
+            delete state.assignedByDate[dk];
+            pruned = true;
+          }
+        });
+        if (pruned) {
+          writeJson(STORAGE_KEYS.assigned, state.assignedByDate);
+        }
+
+        // Ensure every day of the current month from launch date up to today has an entry.
+        for (let day = td; day >= 1; day--) {
+          const dk = `${ty}-${String(tm).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          if (dk < LAUNCH_DATE_KEY) continue;
+          pickStoryForDate(dk);
+        }
+
+        const allEntries = Object.entries(state.assignedByDate || {})
+          .filter(([dateKey, story]) => dateKey >= LAUNCH_DATE_KEY && dateKey <= today && story && story.title)
+          .sort(([a], [b]) => b.localeCompare(a));
+
+        const formatMonthLabel = (ymKey) => {
+          const [y, m] = ymKey.split('-').map(Number);
+          return new Date(y, (m || 1) - 1, 1).toLocaleDateString(undefined, {
+            month: 'long',
+            year: 'numeric',
+          });
+        };
+
+        const createEntryItem = (dateKey, story) => {
+          const li = document.createElement('li');
+          li.className = 'p-3.5 rounded-xl border space-y-1.5 transition-opacity hover:opacity-90';
+
+          const meta = document.createElement('div');
+          meta.className = 'flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] opacity-70';
+          const dateSpan = document.createElement('span');
+          dateSpan.textContent = formatDisplayDate(dateKey);
+          const sourceSpan = document.createElement('span');
+          sourceSpan.textContent = story.source || 'Good News';
+          meta.appendChild(dateSpan);
+          meta.appendChild(sourceSpan);
+
+          const titleBtn = document.createElement('button');
+          titleBtn.type = 'button';
+          titleBtn.className = 'text-left font-serif text-lg leading-snug block w-full hover:underline';
+          titleBtn.textContent = story.title;
+          titleBtn.addEventListener('click', () => {
+            const [y, m, d] = dateKey.split('-').map(Number);
+            const targetMs = new Date(y, (m || 1) - 1, d || 1).getTime();
+            const diffDays = Math.round((targetMs - todayMs) / (1000 * 60 * 60 * 24));
+            if (diffDays <= 0) {
+              state.dayOffset = diffDays;
+              renderCurrentDay();
+              setArchiveDrawerOpen(false);
+            }
+          });
+
+          li.appendChild(meta);
+          li.appendChild(titleBtn);
+
+          if (isArticleUrl(story.url)) {
+            const readLink = document.createElement('a');
+            readLink.href = story.url;
+            readLink.target = '_blank';
+            readLink.rel = 'noopener noreferrer';
+            readLink.className = 'inline-block font-mono text-[10px] uppercase tracking-[0.14em] underline opacity-80 hover:opacity-100';
+            readLink.textContent = 'Read ↗';
+            li.appendChild(readLink);
+          }
+
+          return li;
+        };
+
+        const currentMonthEntries = allEntries.filter(([dk]) => dk.startsWith(currentMonthKey));
+        const olderEntries = allEntries.filter(([dk]) => !dk.startsWith(currentMonthKey));
+
+        // 1. Current month section (always open)
+        const currentHeader = document.createElement('li');
+        currentHeader.className = 'pt-1 pb-1 font-mono text-[10px] uppercase tracking-[0.18em] opacity-70';
+        currentHeader.textContent = `${formatMonthLabel(currentMonthKey)} · Current Month`;
+        els.archiveList.appendChild(currentHeader);
+
+        currentMonthEntries.forEach(([dateKey, story]) => {
+          els.archiveList.appendChild(createEntryItem(dateKey, story));
+        });
+
+        // 2. Archive organized by Year / Month at the bottom
+        if (olderEntries.length) {
+          const archiveHeader = document.createElement('li');
+          archiveHeader.className = 'pt-5 pb-1 border-t font-mono text-[10px] uppercase tracking-[0.18em] opacity-70';
+          archiveHeader.textContent = 'Archive';
+          els.archiveList.appendChild(archiveHeader);
+
+          const groupedByYear = {};
+          olderEntries.forEach(([dateKey, story]) => {
+            const year = dateKey.slice(0, 4);
+            const ym = dateKey.slice(0, 7);
+            if (!groupedByYear[year]) groupedByYear[year] = {};
+            if (!groupedByYear[year][ym]) groupedByYear[year][ym] = [];
+            groupedByYear[year][ym].push([dateKey, story]);
+          });
+
+          Object.keys(groupedByYear)
+            .sort((a, b) => b.localeCompare(a))
+            .forEach((year) => {
+              const yearLi = document.createElement('li');
+              const yearDetails = document.createElement('details');
+              yearDetails.className = 'rounded-xl border p-2.5 space-y-2';
+
+              const yearSummary = document.createElement('summary');
+              yearSummary.className = 'cursor-pointer font-mono text-[11px] uppercase tracking-[0.16em] px-1 py-0.5 select-none';
+              yearSummary.textContent = year;
+              yearDetails.appendChild(yearSummary);
+
+              const monthsWrap = document.createElement('div');
+              monthsWrap.className = 'space-y-2 pt-1';
+
+              Object.keys(groupedByYear[year])
+                .sort((a, b) => b.localeCompare(a))
+                .forEach((ym) => {
+                  const monthDetails = document.createElement('details');
+                  monthDetails.className = 'rounded-lg border p-2 space-y-2';
+
+                  const monthSummary = document.createElement('summary');
+                  monthSummary.className = 'cursor-pointer font-mono text-[10px] uppercase tracking-[0.14em] opacity-80 px-1 select-none';
+                  monthSummary.textContent = `${formatMonthLabel(ym)} (${groupedByYear[year][ym].length})`;
+                  monthDetails.appendChild(monthSummary);
+
+                  const monthList = document.createElement('ul');
+                  monthList.className = 'space-y-2 pt-1';
+                  groupedByYear[year][ym].forEach(([dk, st]) => {
+                    monthList.appendChild(createEntryItem(dk, st));
+                  });
+                  monthDetails.appendChild(monthList);
+                  monthsWrap.appendChild(monthDetails);
+                });
+
+              yearDetails.appendChild(monthsWrap);
+              yearLi.appendChild(yearDetails);
+              els.archiveList.appendChild(yearLi);
+            });
+        }
+      }
+
+      function setArchiveDrawerOpen(open) {
+        if (!els.archivePanel || !els.archiveToggleBtn) return;
+        els.archivePanel.classList.toggle('hidden', !open);
+        els.archiveToggleBtn.setAttribute('aria-expanded', String(open));
+        if (open) {
+          renderArchiveDrawer();
+        }
       }
 
       function setFeedDrawerOpen(open) {
@@ -856,6 +1051,17 @@
       els.feedSetupBtn?.addEventListener('click', () => {
         const isOpen = !els.feedDrawer?.classList.contains('hidden');
         setFeedDrawerOpen(!isOpen);
+      });
+
+      els.archiveToggleBtn?.addEventListener('click', () => {
+        const isOpen = !els.archivePanel?.classList.contains('hidden');
+        setArchiveDrawerOpen(!isOpen);
+      });
+
+      els.archiveCloseBtn?.addEventListener('click', () => setArchiveDrawerOpen(false));
+
+      els.archivePanel?.addEventListener('click', (e) => {
+        if (e.target === els.archivePanel) setArchiveDrawerOpen(false);
       });
 
       els.feedCloseBtn?.addEventListener('click', () => setFeedDrawerOpen(false));
@@ -895,12 +1101,14 @@
 
       els.prevBtn?.addEventListener('click', () => {
         state.dayOffset -= 1;
+        applyMidCenturyPalette();
         renderCurrentDay();
       });
 
       els.nextBtn?.addEventListener('click', () => {
         if (state.dayOffset < 0) {
           state.dayOffset += 1;
+          applyMidCenturyPalette();
           renderCurrentDay();
         }
       });
