@@ -120,6 +120,15 @@
         Feeds
       </button>
       <button
+        id="set-home-btn"
+        type="button"
+        class="px-3 py-1.5 rounded-full text-[11px] font-sans text-muted hover:text-ink hover:bg-ink/[0.04] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta"
+        aria-expanded="false"
+        aria-controls="home-modal"
+      >
+        Set Home
+      </button>
+      <button
         id="archive-toggle-btn"
         type="button"
         class="px-3 py-1.5 rounded-full text-[11px] font-sans text-ink border border-hairline/90 hover:border-ink/40 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta"
@@ -186,8 +195,9 @@
   </main>
 
   <!-- Minimal Bottom Navigation -->
-  <footer class="relative w-full max-w-6xl mx-auto px-6 sm:px-10 pb-7 pt-4 border-t border-hairline/50 flex items-center justify-between text-xs text-muted">
-    <div class="flex items-center gap-2">
+  <footer class="relative w-full max-w-6xl mx-auto px-6 sm:px-10 pb-7 pt-4 border-t border-hairline/50 grid grid-cols-3 items-center text-xs text-muted">
+    <div aria-hidden="true"></div>
+    <div class="flex items-center justify-center gap-2">
       <button
         id="prev-btn"
         type="button"
@@ -203,9 +213,8 @@
         Next
       </button>
     </div>
-    <div class="flex items-center gap-3">
+    <div class="flex items-center justify-end gap-3">
       <div id="toast" class="opacity-0 translate-y-2 pointer-events-none px-3.5 py-1.5 rounded-full text-[11px] font-mono transition-all duration-300 border"></div>
-      <span id="version-label" class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">v1.0</span>
     </div>
   </footer>
 
@@ -218,6 +227,54 @@
     aria-hidden="true"
     class="pointer-events-none select-none fixed z-10 w-20 h-auto sm:w-24 opacity-80 transition-all duration-700"
   ></svg>
+
+  <!-- Set Home Guide Modal (browsers block automatic homepage changes) -->
+  <div
+    id="home-modal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-6 bg-ink/35 backdrop-blur-[2px]"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="home-modal-title"
+  >
+    <div id="home-modal-panel" class="w-full max-w-md p-6 sm:p-7 rounded-2xl border shadow-2xl space-y-5">
+      <div class="flex items-start justify-between gap-4 border-b pb-4" id="home-modal-header">
+        <div>
+          <h2 id="home-modal-title" class="font-serif italic text-2xl">Make This Your Home Page</h2>
+          <p class="font-mono text-[10px] uppercase tracking-[0.15em] opacity-70 mt-1">
+            Browsers block automatic changes
+          </p>
+        </div>
+        <button
+          id="home-close-btn"
+          type="button"
+          class="px-3 py-1.5 rounded-full border text-xs"
+        >
+          Close
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <div class="font-mono text-[10px] uppercase tracking-[0.15em] opacity-75">Page URL</div>
+        <div class="flex gap-2">
+          <input
+            id="home-url-input"
+            type="text"
+            readonly
+            class="flex-1 px-3 py-2 rounded-lg border bg-transparent text-xs font-mono focus:outline-none"
+          />
+          <button
+            id="home-copy-btn"
+            type="button"
+            class="px-3.5 py-2 rounded-lg border text-xs font-medium shrink-0"
+          >
+            Copy URL
+          </button>
+        </div>
+      </div>
+
+      <ol id="home-steps-list" class="space-y-2 text-xs leading-relaxed list-decimal list-inside opacity-90"></ol>
+    </div>
+  </div>
 
   <!-- Feeds Drawer -->
   <div
@@ -481,6 +538,15 @@
         els.feedDrawerPanel?.querySelectorAll('input, button, li').forEach((node) => {
           node.style.borderColor = tokens.hairline;
         });
+        if (els.homeModalPanel) {
+          els.homeModalPanel.style.backgroundColor = palette.bg;
+          els.homeModalPanel.style.color = tokens.ink;
+          els.homeModalPanel.style.borderColor = tokens.hairline;
+        }
+        if (els.homeModalHeader) els.homeModalHeader.style.borderColor = tokens.hairline;
+        els.homeModalPanel?.querySelectorAll('input, button').forEach((node) => {
+          node.style.borderColor = tokens.hairline;
+        });
         if (els.archiveDrawerSurface) {
           els.archiveDrawerSurface.style.backgroundColor = palette.bg;
           els.archiveDrawerSurface.style.color = tokens.ink;
@@ -595,6 +661,14 @@
         proxyInput: document.getElementById('proxy-input'),
         feedResetBtn: document.getElementById('feed-reset-btn'),
         feedSyncBtn: document.getElementById('feed-sync-btn'),
+        setHomeBtn: document.getElementById('set-home-btn'),
+        homeModal: document.getElementById('home-modal'),
+        homeModalPanel: document.getElementById('home-modal-panel'),
+        homeModalHeader: document.getElementById('home-modal-header'),
+        homeCloseBtn: document.getElementById('home-close-btn'),
+        homeUrlInput: document.getElementById('home-url-input'),
+        homeCopyBtn: document.getElementById('home-copy-btn'),
+        homeStepsList: document.getElementById('home-steps-list'),
         archiveToggleBtn: document.getElementById('archive-toggle-btn'),
         archivePanel: document.getElementById('archive-panel'),
         archiveDrawerSurface: document.getElementById('archive-drawer-surface'),
@@ -1059,6 +1133,82 @@
           els.feedUrlInput?.focus();
         }
       }
+
+      function getBrowserHomeSteps() {
+        const ua = navigator.userAgent || '';
+        if (/Edg\//i.test(ua)) {
+          return [
+            'Click Copy URL above.',
+            'Open Edge Settings → Start, home, and new tab.',
+            'Choose Open these pages (or turn on Show home button) and paste the URL.',
+          ];
+        }
+        if (/Firefox\//i.test(ua)) {
+          return [
+            'Click Copy URL above.',
+            'Open Firefox Settings → Home.',
+            'Under Homepage and new windows, select Custom URLs and paste the link.',
+          ];
+        }
+        if (/Safari\//i.test(ua) && !/Chrome|Chromium|Edg/i.test(ua)) {
+          return [
+            'Click Copy URL above.',
+            'Open Safari → Settings → General.',
+            'Paste the URL into Homepage and choose how new windows/tabs open.',
+          ];
+        }
+        return [
+          'Click Copy URL above.',
+          'Open Chrome Settings → On startup (and Appearance for the Home button).',
+          'Select Open a specific page or set of pages and paste the URL.',
+        ];
+      }
+
+      function setHomeModalOpen(open) {
+        if (!els.homeModal || !els.setHomeBtn) return;
+        els.homeModal.classList.toggle('hidden', !open);
+        els.setHomeBtn.setAttribute('aria-expanded', String(open));
+        if (open) {
+          if (els.homeUrlInput) els.homeUrlInput.value = window.location.href;
+          if (els.homeStepsList) {
+            els.homeStepsList.innerHTML = '';
+            getBrowserHomeSteps().forEach((step) => {
+              const li = document.createElement('li');
+              li.textContent = step;
+              els.homeStepsList.appendChild(li);
+            });
+          }
+          els.homeCopyBtn?.focus();
+        }
+      }
+
+      els.setHomeBtn?.addEventListener('click', () => {
+        const isOpen = !els.homeModal?.classList.contains('hidden');
+        setHomeModalOpen(!isOpen);
+      });
+
+      els.homeCloseBtn?.addEventListener('click', () => setHomeModalOpen(false));
+
+      els.homeModal?.addEventListener('click', (e) => {
+        if (e.target === els.homeModal) setHomeModalOpen(false);
+      });
+
+      els.homeCopyBtn?.addEventListener('click', () => {
+        const text = els.homeUrlInput?.value || window.location.href;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('URL copied');
+        } catch (_) {
+          showToast('Could not copy URL');
+        }
+        document.body.removeChild(ta);
+      });
 
       els.feedSetupBtn?.addEventListener('click', () => {
         const isOpen = !els.feedDrawer?.classList.contains('hidden');
