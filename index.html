@@ -82,30 +82,59 @@
       background: rgba(23, 22, 20, 0.14);
       border-radius: 9999px;
     }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+      overflow-y: hidden !important;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Hide native number input spin arrows */
+    input[type='number']::-webkit-inner-spin-button,
+    input[type='number']::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button,
+    input::-webkit-outer-spin-button,
+    input::-webkit-calendar-picker-indicator {
+      -webkit-appearance: none;
+      appearance: none;
+      display: none !important;
+      margin: 0;
+    }
+    input[type='number'],
+    input.no-spin,
+    select.no-spin {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col text-ink selection:bg-terracotta/15 selection:text-ink">
   <!-- Minimal Top Bar -->
-  <header class="w-full max-w-6xl mx-auto px-6 sm:px-10 pt-7 pb-4 flex items-center justify-between gap-4 border-b border-hairline/60">
-    <div class="flex items-center gap-3 min-w-0">
-      <span id="site-title" class="font-serif italic text-lg text-ink tracking-tight">One Good Thing</span>
-      <span id="title-divider" class="text-hairline">/</span>
-      <time id="date-stamp" class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted truncate"></time>
-      <span id="category-label" class="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.16em] text-terracotta/80"></span>
+  <header class="w-full max-w-6xl mx-auto px-5 sm:px-10 pt-6 sm:pt-7 pb-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4 border-b border-hairline/60">
+    <div class="flex items-center justify-between lg:justify-start gap-3 min-w-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <span id="site-title" class="font-serif italic text-lg text-ink tracking-tight whitespace-nowrap shrink-0">One Good Thing</span>
+        <span id="title-divider" class="text-hairline shrink-0">/</span>
+        <time id="date-stamp" class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted truncate"></time>
+        <span id="category-label" class="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.16em] text-terracotta/80 whitespace-nowrap"></span>
+      </div>
     </div>
 
-    <div class="flex items-center gap-1 sm:gap-1.5">
+    <nav aria-label="Primary" class="w-full lg:w-auto flex items-center justify-between lg:justify-end gap-1 sm:gap-1.5 overflow-x-auto overflow-y-hidden no-scrollbar">
       <button
         id="today-btn"
         type="button"
-        class="hidden px-2.5 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.14em] text-terracotta hover:bg-terracotta/10 transition-colors"
+        class="hidden px-2.5 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.14em] text-terracotta hover:bg-terracotta/10 transition-colors whitespace-nowrap shrink-0"
       >
         Today
       </button>
       <button
         id="copy-btn"
         type="button"
-        class="px-3 py-1.5 rounded-full text-[11px] font-sans text-muted hover:text-ink hover:bg-ink/[0.04] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta"
+        class="px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-sans text-muted hover:text-ink hover:bg-ink/[0.04] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta whitespace-nowrap shrink-0"
         aria-label="Copy headline to clipboard"
       >
         Copy Headline
@@ -113,7 +142,7 @@
       <button
         id="feed-setup-btn"
         type="button"
-        class="px-3 py-1.5 rounded-full text-[11px] font-sans text-muted hover:text-ink hover:bg-ink/[0.04] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta"
+        class="px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-sans text-muted hover:text-ink hover:bg-ink/[0.04] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta whitespace-nowrap shrink-0"
         aria-expanded="false"
         aria-controls="feed-drawer"
       >
@@ -122,7 +151,7 @@
       <button
         id="set-home-btn"
         type="button"
-        class="px-3 py-1.5 rounded-full text-[11px] font-sans text-muted hover:text-ink hover:bg-ink/[0.04] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta"
+        class="px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-sans text-muted hover:text-ink hover:bg-ink/[0.04] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta whitespace-nowrap shrink-0"
         aria-expanded="false"
         aria-controls="home-modal"
       >
@@ -131,17 +160,17 @@
       <button
         id="archive-toggle-btn"
         type="button"
-        class="px-3 py-1.5 rounded-full text-[11px] font-sans text-ink border border-hairline/90 hover:border-ink/40 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta"
+        class="px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-sans text-ink border border-hairline/90 hover:border-ink/40 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta whitespace-nowrap shrink-0"
         aria-expanded="false"
         aria-controls="archive-panel"
       >
         History
       </button>
-      <div class="relative group">
+      <div class="relative group shrink-0">
         <button
           id="about-btn"
           type="button"
-          class="px-3 py-1.5 rounded-full text-[11px] font-sans text-muted hover:text-ink hover:bg-ink/[0.04] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta"
+          class="px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-sans text-muted hover:text-ink hover:bg-ink/[0.04] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-terracotta whitespace-nowrap"
           aria-describedby="about-tooltip"
         >
           About
@@ -154,7 +183,7 @@
           Created by NOTEVEMAD, this page updates daily with one good news story to help improve your mood.
         </div>
       </div>
-    </div>
+    </nav>
   </header>
 
   <!-- Centered Editorial Stage -->
