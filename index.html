@@ -195,6 +195,13 @@
       >
         Prev
       </button>
+      <button
+        id="next-btn"
+        type="button"
+        class="hidden px-3 py-1.5 rounded-full border border-hairline/80 text-ink hover:border-ink/40 transition-colors"
+      >
+        Next
+      </button>
     </div>
     <div class="flex items-center gap-3">
       <div id="toast" class="opacity-0 translate-y-2 pointer-events-none px-3.5 py-1.5 rounded-full text-[11px] font-mono transition-all duration-300 border"></div>
@@ -753,6 +760,7 @@
         if (els.dateStamp) els.dateStamp.textContent = formatDisplayDate(key);
         if (els.categoryLabel) els.categoryLabel.textContent = story.category || '';
         if (els.todayBtn) els.todayBtn.classList.toggle('hidden', state.dayOffset === 0);
+        if (els.nextBtn) els.nextBtn.classList.toggle('hidden', state.dayOffset >= 0);
 
         if (els.headline && els.headline.textContent !== story.title) {
           els.headline.textContent = story.title;
@@ -888,6 +896,13 @@
       els.prevBtn?.addEventListener('click', () => {
         state.dayOffset -= 1;
         renderCurrentDay();
+      });
+
+      els.nextBtn?.addEventListener('click', () => {
+        if (state.dayOffset < 0) {
+          state.dayOffset += 1;
+          renderCurrentDay();
+        }
       });
 
       els.todayBtn?.addEventListener('click', () => {
