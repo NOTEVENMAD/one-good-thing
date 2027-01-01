@@ -834,49 +834,49 @@
           .filter((s) => s && isArticleUrl(s.url) && isWithin7Days(s.publishedAt));
 
         const fallbackValid = FALLBACK_STORIES.filter((s) => s && isArticleUrl(s.url));
+      function pickStoryForDate(dateKey, allowReplaceDuplicate = false) {
+        const normalizeTitle = (t) => String(t || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const assignedEntries = Object.entries(state.assignedByDate || {}).filter(
+          ([k, v]) => k !== dateKey && v && v.title
+        );
+        const assignedIds = new Set(assignedEntries.map(([, v]) => v.id));
+        const assignedUrls = new Set(assignedEntries.map(([, v]) => String(v.url || '').trim()));
+        const assignedTitles = new Set(assignedEntries.map(([, v]) => normalizeTitle(v.title)));
 
-        const combined = [...liveValid, ...customValid, ...fallbackValid];
-        const byId = new Map();
-        for (const item of combined) {
-          if (item && !byId.has(item.id)) byId.set(item.id, item);
-        }
-        return Array.from(byId.values());
-      }
-
-      function pickStoryForDate(dateKey) {
         const existing = state.assignedByDate[dateKey];
         if (existing && existing.title && isArticleUrl(existing.url)) {
-          return existing;
+          const isDup =
+            assignedTitles.has(normalizeTitle(existing.title)) ||
+            assignedIds.has(existing.id) ||
+            assignedUrls.has(String(existing.url || '').trim());
+          if (!allowReplaceDuplicate || !isDup) {
+            return existing;
+          }
         }
 
-        const assignedIds = new Set(
-          Object.entries(state.assignedByDate)
-            .filter(([k, v]) => k !== dateKey && v && v.id)
-            .map(([, v]) => v.id)
-        );
-        const assignedTitles = new Set(
-          Object.entries(state.assignedByDate)
-            .filter(([k, v]) => k !== dateKey && v && v.title)
-            .map(([, v]) => String(v.title).trim().toLowerCase())
-        );
         const seenIds = new Set(state.seen.map((s) => s.id));
-        const seenTitles = new Set(state.seen.map((s) => String(s.title || '').trim().toLowerCase()));
+        const seenUrls = new Set(state.seen.map((s) => String(s.url || '').trim()));
+        const seenTitles = new Set(state.seen.map((s) => normalizeTitle(s.title)));
         const pool = getCandidatePool();
 
         const isAlreadyUsed = (item) =>
           assignedIds.has(item.id) ||
           seenIds.has(item.id) ||
-          assignedTitles.has(String(item.title || '').trim().toLowerCase()) ||
-          seenTitles.has(String(item.title || '').trim().toLowerCase());
+          assignedUrls.has(String(item.url || '').trim()) ||
+          seenUrls.has(String(item.url || '').trim()) ||
+          assignedTitles.has(normalizeTitle(item.title)) ||
+          seenTitles.has(normalizeTitle(item.title));
+
+        const notAssignedToOtherDay = pool.filter(
+          (item) =>
+            !assignedIds.has(item.id) &&
+            !assignedUrls.has(String(item.url || '').trim()) &&
+            !assignedTitles.has(normalizeTitle(item.title))
+        );
 
         // Deterministic daily index so each date gets a distinct slot without repeating prior days.
         const hash = dateKey.split('').reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0, 7);
         const neverUsed = pool.filter((item) => !isAlreadyUsed(item));
-        const notAssignedToOtherDay = pool.filter(
-          (item) =>
-            !assignedIds.has(item.id) &&
-            !assignedTitles.has(String(item.title || '').trim().toLowerCase())
-        );
 
         let chosen = null;
         if (neverUsed.length) {
@@ -884,7 +884,7 @@
         } else if (notAssignedToOtherDay.length) {
           chosen = notAssignedToOtherDay[hash % notAssignedToOtherDay.length];
         } else {
-          // Last-resort unique entry for this date if every pooled story has already appeared.
+          // Only reached when every single pooled story has already appeared across history.
           const base = pool[hash % pool.length] || FALLBACK_STORIES[0];
           chosen = {
             ...base,
@@ -896,7 +896,7 @@
         state.assignedByDate[dateKey] = chosen;
         writeJson(STORAGE_KEYS.assigned, state.assignedByDate);
 
-        if (!seenIds.has(chosen.id)) {
+        if (!seenTitles.has(normalizeTitle(chosen.title))) {
           state.seen.unshift(chosen);
           state.seen = state.seen.slice(0, 365);
           writeJson(STORAGE_KEYS.seen, state.seen);
@@ -904,9 +904,9 @@
         return chosen;
       }
 
-      function renderCurrentDay() {
+      function renderCurrentDay(allowReplaceDuplicate = false) {
         const key = todayKey(state.dayOffset);
-        const story = pickStoryForDate(key);
+        const story = pickStoryForDate(key, allowReplaceDuplicate);
 
         if (els.dateStamp) els.dateStamp.textContent = formatDisplayDate(key);
         if (els.categoryLabel) els.categoryLabel.textContent = story.category || '';
@@ -945,7 +945,7 @@
         const flat = results.flat().filter((s) => s && isArticleUrl(s.url) && isWithin7Days(s.publishedAt));
         if (flat.length) {
           state.livePool = flat;
-          renderCurrentDay();
+          renderCurrentDay(true);
           if (showFeedback) showToast(`Synced ${flat.length} stories`);
         } else if (showFeedback) {
           showToast('No new stories found');
